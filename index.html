@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>紙とPDF — 写真をPDFに</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#1c2733;--muted:#5b6b7a;--accent:#1668c4;--accent2:#0d4f96;--danger:#c0392b;--ok:#1e8449;--line:#d8e0e8;--radius:14px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;overflow-x:hidden;font-family:-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;background:var(--bg);color:var(--ink);padding-bottom:112px}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:14px 16px 10px;position:sticky;top:0;z-index:20}
+header h1{font-size:19px;margin:0}
+header p{margin:3px 0 0;font-size:12px;color:var(--muted)}
+.steps{display:flex;gap:4px;margin-top:10px;font-size:11px;color:var(--muted)}
+.steps span{flex:1;text-align:center;padding:5px 2px;border-radius:8px;background:#eef2f6}
+.steps span.on{background:var(--accent);color:#fff;font-weight:700}
+main{padding:14px 14px 0;max-width:640px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:14px}
+.card h2{font-size:15px;margin:0 0 10px}
+.bigbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{font:inherit;cursor:pointer;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:12px 10px;font-size:14px;min-height:48px}
+button:active{transform:scale(.98)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+button.primary:disabled{background:#9db8d2;border-color:#9db8d2}
+button.danger{color:var(--danger);border-color:#e6c4c0}
+button.small{min-height:44px;padding:7px 10px;font-size:13px}
+.bigbtns button{min-height:76px;font-size:16px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.bigbtns small{font-weight:400;font-size:11px;color:var(--muted)}
+.bigbtns button.primary small{color:#d6e6f5}
+.note{font-size:12px;color:var(--muted);line-height:1.6;margin:10px 0 0}
+#pageGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.page{position:relative;border:2px solid var(--line);border-radius:12px;overflow:hidden;background:#e9eef3}
+.page img{width:100%;height:118px;object-fit:cover;display:block}
+.page .num{position:absolute;top:5px;left:5px;background:rgba(20,35,50,.78);color:#fff;font-size:11px;padding:2px 7px;border-radius:99px}
+.page .ops{display:grid;grid-template-columns:repeat(4,1fr);background:#fff}
+.page .ops button{border:0;border-radius:0;min-height:38px;padding:4px 0;font-size:15px}
+.page .ops button+button{border-left:1px solid var(--line)}
+.empty{text-align:center;color:var(--muted);font-size:13px;padding:22px 8px;line-height:1.7}
+label.f{display:block;font-size:13px;margin:0 0 12px}
+label.f>span{display:block;margin-bottom:5px;font-weight:700}
+select,input[type=text]{width:100%;font:inherit;font-size:15px;padding:11px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;min-height:48px}
+.seg button.on{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:700}
+.row{display:flex;gap:8px}.row>*{flex:1}
+#toast{position:fixed;left:14px;right:14px;bottom:104px;background:#20303f;color:#fff;padding:12px 14px;border-radius:12px;font-size:13px;line-height:1.6;opacity:0;pointer-events:none;transition:opacity .25s;z-index:60}
+#toast.show{opacity:1}
+#toast.err{background:#7b241c}
+footer{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));z-index:20}
+footer .inner{max-width:640px;margin:0 auto;display:flex;gap:8px}
+footer button{flex:1;min-height:54px;font-size:16px}
+dialog{border:0;border-radius:16px;padding:0;width:min(96vw,560px);max-height:94dvh}
+dialog::backdrop{background:rgba(15,25,35,.55)}
+.dlg{padding:12px;overflow:auto;max-height:94dvh}
+.dlg h2{font-size:16px;margin:0 0 10px}
+#editWrap{position:relative;background:#222;border-radius:10px;overflow:visible;touch-action:none;margin:26px 6px 6px}
+#editImg{width:100%;display:block;border-radius:10px}
+#editImg.f-gray{filter:grayscale(1)}
+#editImg.f-bw{filter:grayscale(1) contrast(2.2) brightness(1.12)}
+#editImg.f-scan{filter:brightness(1.13) contrast(1.16) saturate(.55)}
+.handle{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:transparent;border:0;touch-action:none;z-index:3;padding:0;min-height:0}
+.handle::after{content:'';position:absolute;inset:12px;border-radius:50%;background:rgba(22,104,196,.30);border:3px solid #fff;box-shadow:0 1px 7px rgba(0,0,0,.55)}
+.handle.sel::after{background:rgba(230,126,34,.55);border-color:#fff}
+.handle.mid::after{inset:19px;border-radius:6px;background:rgba(255,255,255,.85);border-color:var(--accent)}
+#loupe{position:absolute;width:116px;height:116px;border-radius:50%;border:3px solid #fff;box-shadow:0 4px 18px rgba(0,0,0,.45);pointer-events:none;display:none;z-index:6;background-repeat:no-repeat;background-color:#fff;overflow:hidden}
+#loupe::before,#loupe::after{content:'';position:absolute;background:rgba(230,126,34,.9)}
+#loupe::before{left:50%;top:8px;bottom:8px;width:2px;margin-left:-1px}
+#loupe::after{top:50%;left:8px;right:8px;height:2px;margin-top:-1px}
+.seg button{padding:8px 2px;font-size:13px;white-space:nowrap}
+.nudgeRow{display:flex;align-items:center;gap:6px;margin:0 0 10px;font-size:12px;color:var(--muted)}
+.nudgeRow button{flex:1;min-height:42px;padding:6px 0;font-size:16px}
+#quadSvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+video{width:100%;border-radius:10px;background:#000;display:block}
+progress{width:100%;height:14px}
+textarea{width:100%;min-height:150px;font:inherit;font-size:14px;padding:10px;border:1px solid var(--line);border-radius:10px}
+details{font-size:13px;line-height:1.7;color:var(--muted)}
+summary{color:var(--ink);font-weight:700;cursor:pointer;padding:4px 0}
+
+/* v2: スクショ型ビューア＋下部ツールバー */
+body.hasPages #importCard,body.hasPages header{display:none}
+body.hasPages #pagesCard{display:none}
+#draftCard{padding:10px 14px} #draftCard label{display:flex;align-items:center;gap:8px;font-size:13px} #draftEnabled{width:20px;height:20px} #draftStatus{margin-top:5px} #viewerStage .ocrPill{bottom:8px} #thumbStrip button{position:relative} #thumbStrip .thumbNum{position:absolute;left:4px;top:4px;background:#21374c;color:white;border-radius:6px;padding:1px 4px;font-size:10px} #resultCard{border:2px solid var(--accent)} #resultCard button{min-height:54px} #saveHint{overflow-wrap:anywhere} #editImg{max-height:58dvh;object-fit:contain} #editWrap{width:fit-content;max-width:100%;margin-left:auto;margin-right:auto} #editImg{width:auto;max-width:100%;height:auto} #pageGrid{display:none} #viewerTitle{overflow-wrap:anywhere} #viewerImg{cursor:zoom-in}
+.viewerCard{padding:0;overflow:hidden}
+.viewerHead{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 8px}
+#viewerTitle{font-size:19px;font-weight:700;line-height:1.25;word-break:break-all}
+#viewerCount{font-size:14px;color:var(--muted);margin-top:2px}
+.iconBtn{width:48px;height:48px;border-radius:12px;font-size:26px;line-height:1;padding:0}
+#viewerStage{position:relative;background:#e7e7e7;min-height:54dvh;display:grid;place-items:center;overflow:hidden;touch-action:pan-y}
+#viewerImg{max-width:100%;max-height:64dvh;object-fit:contain;display:block;box-shadow:0 2px 14px rgba(0,0,0,.18);background:#fff}
+.navBtn{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:64px;border:0;border-radius:12px;background:rgba(255,255,255,.82);font-size:30px;padding:0;z-index:2}
+.navBtn.left{left:6px}.navBtn.right{right:6px}
+.navBtn:disabled{opacity:.25}
+.ocrPill{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);border:0;border-radius:99px;background:#fff;box-shadow:0 3px 14px rgba(0,0,0,.22);padding:12px 20px;font-size:16px;min-height:48px;white-space:nowrap;z-index:2}
+#thumbStrip{display:flex;gap:8px;overflow-x:auto;padding:10px 12px;background:#fff}
+#thumbStrip button{flex:0 0 auto;padding:2px;border:3px solid transparent;border-radius:10px;min-height:0;background:#eef2f6}
+#thumbStrip button.on{border-color:var(--accent)}
+#thumbStrip img{height:58px;width:auto;max-width:76px;object-fit:cover;display:block;border-radius:6px}
+footer{padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+footer .inner{max-width:640px;margin:0 auto;display:flex;gap:2px}
+footer button.tool{flex:1;border:0;background:transparent;border-radius:12px;min-height:64px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;color:var(--ink)}
+footer button.tool .ic{font-size:23px;line-height:1;height:26px;display:grid;place-items:center}
+footer button.tool:disabled{opacity:.32}
+footer button.tool.accent{color:var(--accent);font-weight:700}
+.moreGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.moreGrid button{min-height:56px}
+
+.page.cur{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+#pdfPreview{width:100%;height:340px;border:1px solid var(--line);border-radius:10px;background:#eef2f6;margin:10px 0}
+#camPreview{max-width:120px;max-height:90px;border-radius:8px;display:none;margin-top:8px}
+.dlgHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.dlgHead h2{margin:0}
+.closeX{width:44px;height:44px;min-height:44px;border-radius:50%;font-size:20px;padding:0;flex:0 0 auto}
+@media (orientation:landscape){
+  main{max-width:880px}
+  #viewerStage{min-height:0}
+  #viewerImg{max-height:54dvh}
+  #pageGrid{grid-template-columns:repeat(5,1fr)}
+  .bigbtns{grid-template-columns:repeat(4,1fr)}
+  dialog{width:min(94vw,760px)}
+  #editWrap{max-width:620px;margin-left:auto;margin-right:auto}
+}
+@media (max-width:380px){
+  .bigbtns button{font-size:15px}
+  footer button.tool{font-size:11px}
+  #pageGrid{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+<noscript><p style="padding:16px">このアプリを使うにはJavaScriptを有効にしてください。</p></noscript>
+<header>
+  <h1>紙とPDF <small style="font-size:11px;color:var(--muted)">v6</small></h1>
+  <p>写真や書類を、端末の中だけでPDFにします。画像は外部に送りません。</p>
+  <div class="steps"><span id="st1" class="on">1 取り込み</span><span id="st2">2 編集</span><span id="st3">3 設定</span><span id="st4">4 保存・共有</span></div>
+</header>
+<main>
+  <section class="card" id="importCard">
+    <h2>写真・PDFを取り込む</h2>
+    <div class="bigbtns">
+      <button class="primary" id="btnCamera">📷 カメラで撮影<small>書類をその場で撮る</small></button>
+      <button id="btnPhotos">🖼 写真から選ぶ<small>複数まとめて選べます</small></button>
+      <button id="btnPdf">📄 PDFを読み込む<small>既存PDFのページを追加</small></button>
+      <button id="btnHelp">？ 使い方・プライバシー<small>権限と通信について</small></button>
+    </div>
+    <p class="note">上限：30ページまで、1ファイル50MBまで。編集用の写真は軽く表示し、PDF作成時は原画像から出力します。</p>
+    <input type="file" id="filePhotos" accept="image/*" multiple hidden>
+    <input type="file" id="fileCamera" accept="image/*" capture="environment" hidden>
+    <input type="file" id="filePdf" accept="application/pdf,.pdf" hidden>
+  </section>
+
+
+  <section class="card viewerCard" id="viewerCard" hidden>
+    <div class="viewerHead">
+      <div><div id="viewerTitle">書類</div><div id="viewerCount">0 / 0</div></div>
+      <button id="btnAddPage" class="iconBtn" title="ページを追加" aria-label="ページを追加">＋</button>
+    </div>
+    <div id="viewerStage">
+      <img id="viewerImg" alt="現在のページ">
+      <button id="viewerPrev" class="navBtn left" aria-label="前のページ">‹</button>
+      <button id="viewerNext" class="navBtn right" aria-label="次のページ">›</button>
+      <button id="btnViewerOcr" class="ocrPill">［T］ テキスト認識</button>
+    </div>
+    <div id="thumbStrip" aria-label="ページ一覧"></div>
+  </section>
+
+  <section class="card" id="draftCard"><label><input type="checkbox" id="draftEnabled" checked> 編集中の書類をこの端末に自動保存</label><p id="draftStatus" class="note" aria-live="polite">準備中…</p><button id="btnDiscardDraft" class="small danger" hidden>保存した下書きを削除</button></section>
+  <section class="card" id="pagesCard">
+    <h2>ページ一覧（<span id="pageCount">0</span>ページ）</h2>
+    <div id="pageGrid"></div>
+    <div class="empty" id="emptyMsg">まだページがありません。<br>上のボタンから写真を取り込んでください。</div>
+    <p class="note">サムネイルをタップすると拡大・編集（四隅の補正、色、回転、文字の読み取り）ができます。◀ ▶ で順番の入れ替え、⟳ で回転、🗑 で削除ができます。青い枠が今表示中のページです。</p>
+  </section>
+
+  <section class="card" id="settingsCard">
+    <h2>PDFの設定</h2>
+    <label class="f"><span>用紙サイズ</span>
+      <select id="paperSize"><option value="A4" selected>A4（ふつうの書類）</option><option value="A3">A3（大きな紙）</option><option value="Letter">レター（海外の書類）</option></select>
+    </label>
+    <label class="f"><span>向き</span>
+      <div class="seg" id="orientSeg"><button data-v="auto" class="on">自動</button><button data-v="portrait">縦</button><button data-v="landscape">横</button></div>
+    </label>
+    <label class="f"><span>画質・ファイルの大きさ</span>
+      <div class="seg" id="qualitySeg"><button data-v="high">高画質</button><button data-v="std" class="on">標準</button><button data-v="small">小さいサイズ</button></div>
+    </label>
+    <label class="f"><input type="checkbox" id="searchable" checked> OCR済みページを検索可能なPDFにする</label>
+    <p class="note">OCR文字は透明な検索用テキストとして保存します。選択位置は概略です。</p>
+    <p class="note" id="ocrCount"></p>
+    <label class="f"><span>ファイル名</span>
+      <input type="text" id="fileName" value="書類" maxlength="60">
+    </label>
+    <p class="note">画像は縦横比を保って用紙に収めます。「自動」では、横向きの画像（本の見開きなど）は横向きのページになります。</p>
+  </section>
+
+  <section class="card" id="resultCard" hidden>
+    <h2>できあがり</h2>
+    <p class="note" id="resultInfo"></p>
+    <img id="pdfPreview" alt="できあがったPDFの1ページ目プレビュー" hidden style="width:100%;border:1px solid #ddd;border-radius:8px">
+    <div class="row">
+      <button class="primary" id="btnSave">保存する</button>
+      <button id="btnShare">共有する</button>
+      <button id="btnOpenPdf">開く</button>
+    </div>
+    <p class="note" id="saveHint"></p>
+  </section>
+</main>
+<footer><div class="inner">
+  <button id="btnToolTrim" class="tool" disabled><span class="ic">⌗</span><span>トリミング</span></button>
+  <button id="btnToolShare" class="tool" disabled><span class="ic">⤴</span><span>共有</span></button>
+  <button id="btnMake" class="tool accent" disabled><span class="ic">▭</span><span id="makeLabel">PDF作成</span></button>
+  <button id="btnToolFix" class="tool" disabled><span class="ic">✦</span><span>スキャン補正</span></button>
+  <button id="btnToolMore" class="tool"><span class="ic">•••</span><span>もっと</span></button>
+</div></footer>
+<div id="toast" role="status"></div>
+
+<dialog id="cameraDlg"><div class="dlg">
+  <div class="dlgHead"><h2>カメラで撮影</h2><button id="camCloseX" class="closeX" aria-label="カメラを閉じる">×</button></div>
+  <video id="camVideo" playsinline autoplay muted></video>
+  <img id="camPreview" alt="直前に撮影したページ">
+  <p class="note" id="camCount"></p>
+  <p class="note">書類全体が入るように撮ってください。斜めでも、あとで四隅を補正できます。</p>
+  <div class="row" style="margin-top:10px">
+    <button id="camCancel">撮影完了</button>
+    <button id="camShot" class="primary">撮影する</button>
+  </div>
+</div></dialog>
+
+<dialog id="editDlg"><div class="dlg">
+  <h2 id="editTitle">ページを編集</h2>
+  <div id="editWrap"><img id="editImg" alt="編集中のページ">
+    <svg id="quadSvg"><polygon id="quadPoly" fill="rgba(22,104,196,.18)" stroke="#1668c4" stroke-width="2"/></svg><div id="loupe"></div>
+  </div>
+  <p class="note">丸をドラッグして書類の四隅に合わせてください。動かす間は拡大鏡が出ます。辺の真ん中の四角を動かすと、その辺全体が動きます。</p>
+  <div class="row" style="margin:10px 0">
+    <button id="btnAutoQuad" class="small">自動検出</button>
+    <button id="btnNoQuad" class="small">補正なし</button>
+    <button id="btnManualQuad" class="small">手動調整</button>
+    <button id="btnUndo" class="small">元に戻す</button>
+  </div>
+  <div class="nudgeRow"><span>選択中の角を微調整</span>
+    <button class="nudgeBtn" data-dx="-0.004" data-dy="0" aria-label="左へ少し動かす">◀</button>
+    <button class="nudgeBtn" data-dx="0" data-dy="-0.004" aria-label="上へ少し動かす">▲</button>
+    <button class="nudgeBtn" data-dx="0" data-dy="0.004" aria-label="下へ少し動かす">▼</button>
+    <button class="nudgeBtn" data-dx="0.004" data-dy="0" aria-label="右へ少し動かす">▶</button>
+  </div>
+  <label class="f"><span>色</span>
+    <div class="seg" id="filterSeg"><button data-v="scan">スキャン</button><button data-v="color" class="on">カラー</button><button data-v="gray">グレー</button><button data-v="bw">白黒</button></div>
+  </label>
+  <div class="row">
+    <button id="btnRotL" class="small">⟲ 左へ回転</button>
+    <button id="btnRotR" class="small">⟳ 右へ回転</button>
+    <button id="btnOcr" class="small">テキスト認識</button>
+  </div>
+  <div id="ocrBox" hidden style="margin-top:12px">
+    <label class="f"><span>読み取りの向き（写真が横倒しのとき）</span>
+      <div class="seg" id="ocrOrientSeg"><button data-v="auto" class="on">自動</button><button data-v="0">そのまま</button><button data-v="270">左90°</button><button data-v="90">右90°</button><button data-v="180">180°</button></div>
+    </label>
+    <label class="f"><span>文字の並び</span>
+      <div class="seg" id="ocrScriptSeg"><button data-v="h" class="on">横書き</button><button data-v="v">縦書き</button></div>
+    </label>
+    <p class="note" id="ocrStatus"></p>
+    <progress id="ocrProg" value="0" max="1" hidden></progress>
+    <textarea id="ocrText" placeholder="読み取った文字がここに出ます。直してからコピーもできます"></textarea>
+    <div class="row" style="margin-top:8px">
+      <button id="btnOcrCopy" class="small">文字をコピー</button>
+      <button id="btnOcrCancel" class="small danger" disabled>読み取りを中止</button>
+    </div>
+  </div>
+  <div class="row" style="margin-top:14px">
+    <button id="editCancel">キャンセル</button>
+    <button id="editApply" class="primary">この内容で確定</button>
+  </div>
+</div></dialog>
+
+<dialog id="helpDlg"><div class="dlg">
+  <h2>使い方・プライバシー</h2>
+  <details open><summary>使い方</summary>
+    1. カメラで撮るか、写真・PDFを取り込む<br>
+    2. ページ一覧や下のバーで、順番・向き・四隅・色を整える（「スキャン補正」で紙を白くできます）<br>
+    3. 用紙と画質を決めて「PDFを作る」<br>
+    4. プレビューを確認して、保存（ダウンロードフォルダ）するか、共有で送る</details>
+  <details><summary>写真やPDFは外部に送られますか？</summary>
+    送られません。取り込み・補正・PDF作成はすべてこの端末の中で行います。通信が発生するのは、既存PDFの読み込みと文字の読み取り（OCR）を初めて使うときに、その機能のプログラムと言語データを配信元から取得するときだけです。写真・PDF・読み取った文字は送信しません。</details>
+  <details><summary>カメラの許可について</summary>
+    「カメラで撮影」を押したときだけ、ブラウザが許可を求めます。許可しない場合は「写真から選ぶ」で作業を続けられます。写真の選択はOS標準の画面で行い、写真全体へのアクセスは求めません。</details>
+  <details><summary>制限</summary>
+    ・30ページまで、1ファイル50MBまで<br>
+    ・既存PDFは画像として取り込みます。元の文字検索は引き継がれませんが、OCRを実施したページに検索用文字を追加できます<br>
+    ・パスワード付きPDFは読み込めません<br>
+    ・自動保存をオンにすると、原画像と編集内容がこのブラウザ内に残ります。共有端末ではオフにしてください。ブラウザの設定やHTMLの直接起動方法によって復元できないことがあります。<br>・OCR済みページは、検索用の文字をPDFに含められます（読み取り結果は要確認）。<br>・ブラウザによっては保存容量が不足することがあります。</details>
+  <div class="row" style="margin-top:14px"><button id="helpClose" class="primary">閉じる</button></div>
+</div></dialog>
+
+<dialog id="moreDlg"><div class="dlg">
+  <h2>もっと</h2>
+  <div class="moreGrid">
+    <button id="btnMorePhotos">🖼 写真を追加</button>
+    <button id="btnMoreCamera">📷 カメラで撮影</button>
+    <button id="btnMorePdf">📄 PDFを読み込む</button>
+    <button id="btnMoreRotate">⟳ 右へ回転</button>
+    <button id="btnMoreLeft">◀ 前へ移動</button>
+    <button id="btnMoreRight">▶ 後へ移動</button>
+    <button id="btnMoreUndoFix">補正を元に戻す</button>
+    <button id="btnMoreDelete" class="danger">このページを削除</button>
+    <button id="btnMoreSettings">PDFの設定</button>
+    <button id="btnMoreHelp">使い方・プライバシー</button>
+    <button id="btnClear" class="danger">全部消す</button>
+  </div>
+  <div class="row" style="margin-top:14px"><button id="moreClose" class="primary">閉じる</button></div>
+</div></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const MAX_PAGES=30,MAX_MB=50,MAX_EDGE=1800;
+const PDFJS_ROOT="https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/";
+let pdfjsLib=null, busy=false, restoreInProgress=true, draftTimer, draftDirty=false, draftSaved=false, draftEpoch=0, draftSaving=false;
+const state={pages:[],current:0,orient:'auto',quality:'std',editing:null,editBackup:null,stream:null,lastPdf:null,ocrWorker:null,ocrCancelled:false,ocrOrient:'auto',ocrScript:'h'};
+let toastTimer;
+function invalidatePdf(){state.lastPdf=null; if(state.lastPdfUrl){URL.revokeObjectURL(state.lastPdfUrl);state.lastPdfUrl=null;} $("pdfPreview").removeAttribute("src");const rc=$('resultCard');if(rc)rc.hidden=true;}
+function toast(msg,isErr){const t=$('toast');t.textContent=msg;t.className='show'+(isErr?' err':'');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.className='',4200);}
+function mkCanvas(w,h){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c;}
+function loadScript(src,test){if(test())return Promise.resolve();return new Promise((res,rej)=>{
+  const s=document.createElement('script');s.src=src;s.crossOrigin='anonymous';
+  const timer=setTimeout(()=>rej(new Error('load')),20000);
+  s.onload=()=>{clearTimeout(timer);test()?res():rej(new Error('load'));};
+  s.onerror=()=>{clearTimeout(timer);rej(new Error('load'));};
+  document.head.append(s);});}
+
+/* ---------- 取り込み ---------- */
+async function fileToCanvas(file, edge=MAX_EDGE){
+  if(file.size>MAX_MB*1024*1024)throw new Error(`「${file.name}」は50MBを超えています。小さいファイルを選んでください。`);
+  let bmp=null;
+  try{bmp=await createImageBitmap(file,{imageOrientation:'from-image'});}
+  catch(e){try{bmp=await createImageBitmap(file);}catch(e2){bmp=null;}}
+  if(!bmp){
+    bmp=await new Promise((res,rej)=>{
+      const url=URL.createObjectURL(file),img=new Image();
+      img.onload=()=>{URL.revokeObjectURL(url);res(img);};
+      img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error(`「${file.name}」を読み込めませんでした。対応していない画像形式かもしれません。JPEGやPNGでお試しください。`));};
+      img.src=url;
+    });
+  }
+  const bw=bmp.width||bmp.naturalWidth,bh=bmp.height||bmp.naturalHeight;
+  const scale=Math.min(1,edge/Math.max(bw,bh));
+  const c=mkCanvas(bw*scale,bh*scale);
+  const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(bmp,0,0,c.width,c.height);
+  if(bmp.close)bmp.close();
+  return c;
+}
+function addPage(canvas,label,original=null){
+  if(state.pages.length>=MAX_PAGES){toast(`ページは${MAX_PAGES}ページまでです。これ以上追加できません。`,true);return false;}
+  state.pages.push({id:Date.now()+Math.random(),src:canvas,original,quad:null,rotation:0,filter:'color',label:label||'',ocr:null});state.current=state.pages.length-1;invalidatePdf();
+  return true;
+}
+async function addPhotoFiles(files){
+  if(busy||restoreInProgress)return;setBusy(true);let added=0,idx=0;
+  for(const f of files){
+    idx++;
+    if(state.pages.length>=MAX_PAGES){toast("30ページまで追加できます。",true);break;}
+    if(files.length>1)toast(`写真を取り込んでいます… ${idx}/${files.length}`);
+    if(!f.type.startsWith('image/')){toast(`「${f.name}」は画像ではないため取り込めません。`,true);continue;}
+    try{const c=await fileToCanvas(f);if(addPage(c,f.name,f))added++;}
+    catch(e){toast(e.message||`「${f.name}」を読み込めませんでした。形式を確認してください。`,true);}
+  }
+  if(added)toast(`${added}ページ追加しました。`);
+  setBusy(false);render();
+}
+$('btnPhotos').onclick=()=>$('filePhotos').click();
+$('filePhotos').onchange=e=>{addPhotoFiles([...e.target.files]);e.target.value='';};
+$('fileCamera').onchange=e=>{addPhotoFiles([...e.target.files]);e.target.value='';};
+
+/* カメラ */
+$('btnCamera').onclick=async()=>{
+  if(busy||restoreInProgress)return;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.isSecureContext){
+    toast('この環境ではカメラを直接使えません。カメラアプリで撮る画面を開きます。');
+    $('fileCamera').click();return;
+  }
+  try{
+    state.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
+    $('camVideo').srcObject=state.stream;
+    $('camCount').textContent=state.pages.length?`現在${state.pages.length}ページあります。続けて撮影できます。`:'';
+    $('cameraDlg').showModal();
+    try{await $('camVideo').play();}catch(e){}
+  }catch(e){
+    stopCamera();
+    if(e.name==='NotAllowedError'||e.name==='SecurityError'){toast('カメラを直接使えないため、カメラアプリで撮る画面を開きます。');$('fileCamera').click();}
+    else if(e.name==='NotFoundError'||e.name==='OverconstrainedError')toast('カメラが見つかりません。「写真から選ぶ」を使ってください。',true);
+    else if(e.name==='NotReadableError')toast('カメラを他のアプリが使用中かもしれません。他のアプリを閉じてから、もう一度お試しください。',true);
+    else{toast('カメラを開けませんでした。カメラアプリで撮る画面を開きます。');$('fileCamera').click();}
+  }
+};
+function stopCamera(){
+  if(state.stream){state.stream.getTracks().forEach(t=>{try{t.stop();}catch(e){}});state.stream=null;}
+  const v=$('camVideo');if(v){try{v.pause();}catch(e){}v.srcObject=null;}
+}
+$('cameraDlg').addEventListener('close',stopCamera);
+$('camCloseX').onclick=()=>{stopCamera();$('cameraDlg').close();};
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&$('cameraDlg').open){stopCamera();$('cameraDlg').close();}
+});
+$('camCancel').onclick=()=>{stopCamera();$('cameraDlg').close();};
+$('camShot').onclick=async()=>{
+  if(busy)return;
+  const v=$('camVideo');if(!v.videoWidth){toast('カメラの準備中です。少し待ってから押してください。',true);return;}
+  const scale=Math.min(1,3300/Math.max(v.videoWidth,v.videoHeight));
+  const c=mkCanvas(v.videoWidth*scale,v.videoHeight*scale);
+  c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+  setBusy(true);
+  try{const original=await canvasBlob(c,'image/jpeg',.97);
+  const preview=await fileToCanvas(original);
+  if(addPage(preview,'カメラ撮影',original)){
+    toast('撮影しました。続けて撮るか「撮影完了」で戻ってください。');
+    const pv=$('camPreview');pv.src=c.toDataURL('image/jpeg',.7);pv.style.display='block';
+    $('camCount').textContent=`現在${state.pages.length}ページあります。続けて撮影できます。`;
+  }
+  }catch(e){toast('写真を追加できませんでした。',true);}finally{setBusy(false);render();}
+};
+
+/* 既存PDF */
+$('btnPdf').onclick=()=>$('filePdf').click();
+$('filePdf').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f||busy||restoreInProgress)return;
+  if(f.size>MAX_MB*1024*1024){toast('50MBを超えるPDFは読み込めません。',true);return;}
+  toast('PDFを読み込んでいます…');setBusy(true);let doc;
+  try{
+    if(!pdfjsLib){try{pdfjsLib=await import(PDFJS_ROOT+'legacy/build/pdf.mjs');}catch(e){throw new Error('load');}}
+    pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS_ROOT+'legacy/build/pdf.worker.mjs';
+    const data=new Uint8Array(await f.arrayBuffer());
+    doc=await pdfjsLib.getDocument({data,isEvalSupported:false,cMapUrl:PDFJS_ROOT+'cmaps/',cMapPacked:true,standardFontDataUrl:PDFJS_ROOT+'standard_fonts/',wasmUrl:PDFJS_ROOT+'wasm/'}).promise;
+    let added=0;
+    for(let i=1;i<=doc.numPages;i++){
+      if(state.pages.length>=MAX_PAGES){toast(`上限${MAX_PAGES}ページに達したため、残りのページは追加していません。`,true);break;}
+      const page=await doc.getPage(i);
+      const vp0=page.getViewport({scale:1});
+      const scale=Math.min(4,3300/Math.max(vp0.width,vp0.height));
+      const vp=page.getViewport({scale});
+      const c=mkCanvas(vp.width,vp.height);
+      const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+      await page.render({canvas:c,viewport:vp}).promise;
+      const original=await canvasBlob(c,'image/png');
+      const preview=await fileToCanvas(original);
+      if(addPage(preview,`${f.name} p${i}`,original))added++;
+      page.cleanup();c.width=1;c.height=1;
+    }
+    toast(`PDFから${added}ページ追加しました（画像として取り込みます）。`);
+  }catch(err){
+    if(err&&err.name==='PasswordException')toast('パスワード付きPDFは読み込めません。パスワードを外してからお試しください。',true);
+    else if(err&&err.message==='load')toast('PDF読み込み機能を取得できませんでした。ネット接続を確認してください。',true);
+    else toast('このPDFは読み込めませんでした。破損しているか、対応していない形式の可能性があります。',true);
+  }
+  finally{if(doc)try{await doc.destroy();}catch(e){}setBusy(false);render();}
+};
+
+/* ---------- ページ描画・編集 ---------- */
+function renderPageCanvas(page,maxEdge){
+  let src=page.src;
+  if(maxEdge&&Math.max(src.width,src.height)>maxEdge){
+    const sc=maxEdge/Math.max(src.width,src.height);
+    const small=mkCanvas(src.width*sc,src.height*sc);
+    small.getContext('2d').drawImage(src,0,0,small.width,small.height);
+    src=small;
+  }
+  if(page.quad)src=warpQuad(src,page.quad);
+  let c=src;
+  if(page.rotation){
+    const swap=page.rotation===90||page.rotation===270;
+    c=mkCanvas(swap?src.height:src.width,swap?src.width:src.height);
+    const ctx=c.getContext('2d');
+    ctx.translate(c.width/2,c.height/2);ctx.rotate(page.rotation*Math.PI/180);
+    ctx.drawImage(src,-src.width/2,-src.height/2);
+  }
+  if(maxEdge&&Math.max(c.width,c.height)>maxEdge){
+    const s=maxEdge/Math.max(c.width,c.height);
+    const d=mkCanvas(c.width*s,c.height*s);d.getContext('2d').drawImage(c,0,0,d.width,d.height);c=d;
+  }
+  if(page.filter!=='color'){if(c===page.src){const copy=mkCanvas(c.width,c.height);copy.getContext('2d').drawImage(c,0,0);c=copy;}applyFilter(c,page.filter);}
+  return c;
+}
+function applyFilter(canvas,mode){
+  if(mode==='scan'){enhanceScan(canvas);return;}
+  const ctx=canvas.getContext('2d');
+  const img=ctx.getImageData(0,0,canvas.width,canvas.height),d=img.data;
+  if(mode==='gray'){for(let i=0;i<d.length;i+=4){const g=(d[i]*.299+d[i+1]*.587+d[i+2]*.114)|0;d[i]=d[i+1]=d[i+2]=g;}}
+  else{ // 白黒: 大津の二値化
+    const hist=new Array(256).fill(0);
+    for(let i=0;i<d.length;i+=4)hist[(d[i]*.299+d[i+1]*.587+d[i+2]*.114)|0]++;
+    const total=canvas.width*canvas.height;let sum=0;for(let i=0;i<256;i++)sum+=i*hist[i];
+    let sumB=0,wB=0,max=0,th=128;
+    for(let i=0;i<256;i++){wB+=hist[i];if(!wB)continue;const wF=total-wB;if(!wF)break;sumB+=i*hist[i];
+      const mB=sumB/wB,mF=(sum-sumB)/wF,between=wB*wF*(mB-mF)*(mB-mF);
+      if(between>max){max=between;th=i;}}
+    for(let i=0;i<d.length;i+=4){const g=(d[i]*.299+d[i+1]*.587+d[i+2]*.114)>th?255:0;d[i]=d[i+1]=d[i+2]=g;}
+  }
+  ctx.putImageData(img,0,0);
+}
+
+/* vFlat風スキャン補正: 背景の明るさを推定して割り算し、紙を白く・影を薄くする（端末内処理） */
+function enhanceScan(canvas){
+  const w=canvas.width,h=canvas.height,ctx=canvas.getContext('2d');
+  const sw=Math.max(8,Math.round(w/24)),sh=Math.max(8,Math.round(h/24));
+  const small=mkCanvas(sw,sh);small.getContext('2d').drawImage(canvas,0,0,sw,sh);
+  const bgC=mkCanvas(w,h),bgCtx=bgC.getContext('2d');
+  bgCtx.imageSmoothingEnabled=true;bgCtx.drawImage(small,0,0,w,h);
+  const img=ctx.getImageData(0,0,w,h),d=img.data;
+  const bg=bgCtx.getImageData(0,0,w,h).data;
+  for(let i=0;i<d.length;i+=4){
+    const bgL=bg[i]*.299+bg[i+1]*.587+bg[i+2]*.114;
+    const gain=Math.min(1.65,255/Math.max(95,bgL));
+    let r=(d[i]*gain-25)*1.18,g=(d[i+1]*gain-25)*1.18,b=(d[i+2]*gain-25)*1.18;
+    const gray=r*.299+g*.587+b*.114;
+    r=r*.35+gray*.65;g=g*.35+gray*.65;b=b*.35+gray*.65;
+    d[i]=r>248?255:Math.max(0,Math.min(255,r));
+    d[i+1]=g>248?255:Math.max(0,Math.min(255,g));
+    d[i+2]=b>248?255:Math.max(0,Math.min(255,b));
+    d[i+3]=255;
+  }
+  ctx.putImageData(img,0,0);
+}
+function render(){
+  const grid=$('pageGrid');grid.innerHTML='';
+  $('pageCount').textContent=state.pages.length;
+  $('emptyMsg').style.display=state.pages.length?'none':'block';
+  $('btnMake').disabled=busy||restoreInProgress||!state.pages.length;
+  document.body.classList.toggle('hasPages',!!state.pages.length);
+  state.current=Math.min(Math.max(0,state.current),Math.max(0,state.pages.length-1));
+  $('viewerCard').hidden=!state.pages.length;
+  ['btnToolTrim','btnToolShare','btnToolFix'].forEach(id=>$(id).disabled=busy||!state.pages.length);
+  if(state.pages.length){
+    $('viewerTitle').textContent=$('fileName').value.trim()||'デフォルトフォルダ';
+    $('viewerCount').textContent=(state.current+1)+' / '+state.pages.length;
+    const cur=state.pages[state.current];
+    const vkey=geometryKey(cur)+'|'+cur.filter;
+    if(cur._viewerKey!==vkey){cur._viewerKey=vkey;cur._viewerSrc=renderPageCanvas(cur,1200).toDataURL('image/jpeg',.88);}
+    $('viewerImg').src=cur._viewerSrc;
+    $('viewerPrev').disabled=state.current===0;
+    $('viewerNext').disabled=state.current===state.pages.length-1;
+    const strip=$('thumbStrip');strip.innerHTML='';
+    state.pages.forEach((p,i)=>{
+      const b=document.createElement('button');if(i===state.current)b.className='on';
+      b.title=(i+1)+'ページ目';b.setAttribute('aria-label',(i+1)+'ページ目を表示');
+      const im=document.createElement('img');
+      const tkey=JSON.stringify([p.quad,p.rotation,p.filter]);
+      if(p._thumbKey!==tkey){p._thumbKey=tkey;p._thumbSrc=renderPageCanvas(p,240).toDataURL('image/jpeg',.75);}
+      im.src=p._thumbSrc;im.alt='';
+      const num=document.createElement('span');num.className='thumbNum';num.textContent=String(i+1);b.append(im,num);b.onclick=()=>{state.current=i;render();};strip.append(b);
+    });
+  }
+  $('st1').className=state.pages.length?'':'on';
+  $('st2').className=state.pages.length?'on':'';
+  $('ocrCount').textContent=state.pages.filter(p=>p.ocr?.text&&p.ocr.key===geometryKey(p)).length+' / '+state.pages.length+' ページでOCR済み';
+  scheduleDraft();
+
+}
+$('btnClear').onclick=()=>{if(state.pages.length&&confirm('全部のページを消しますか？')){state.pages=[];state.current=0;invalidatePdf();$('resultCard').hidden=true;if($('moreDlg').open)$('moreDlg').close();render();}};
+window.addEventListener('beforeunload',e=>{if(state.pages.length&&(!draftSaved||draftDirty)){e.preventDefault();e.returnValue='';}});
+
+/* ---------- 四隅検出と遠近補正 ---------- */
+function detectQuad(canvas){
+  const scale=Math.min(360/canvas.width,360/canvas.height);const W=Math.max(1,Math.round(canvas.width*scale)),H=Math.max(1,Math.round(canvas.height*scale));
+  const small=mkCanvas(W,H),ctx=small.getContext('2d');
+  ctx.drawImage(canvas,0,0,W,H);
+  const d=ctx.getImageData(0,0,W,H).data;
+  const gray=new Float32Array(W*H);
+  for(let i=0;i<W*H;i++)gray[i]=d[i*4]*.299+d[i*4+1]*.587+d[i*4+2]*.114;
+  const blur=new Float32Array(W*H);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){let s=0,n=0;
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;
+      if(xx>=0&&xx<W&&yy>=0&&yy<H){s+=gray[yy*W+xx];n++;}}
+    blur[y*W+x]=s/n;}
+  const pts=[];
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){
+    const gx=blur[y*W+x+1]-blur[y*W+x-1],gy=blur[(y+1)*W+x]-blur[(y-1)*W+x];
+    if(Math.abs(gx)+Math.abs(gy)>42)pts.push([x/W,y/H]);
+  }
+  if(pts.length<80)return null;
+  const hull=convexHull(pts);
+  if(hull.length<4)return null;
+  const quad=approxQuad(hull);
+  if(!quad)return null;
+  const area=polyArea(quad);
+  if(area<0.12||area>0.995)return null;
+  return orderQuad(quad);
+}
+function convexHull(points){
+  const p=[...points].sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  const cross=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+  const lower=[],upper=[];
+  for(const pt of p){while(lower.length>=2&&cross(lower[lower.length-2],lower[lower.length-1],pt)<=0)lower.pop();lower.push(pt);}
+  for(let i=p.length-1;i>=0;i--){const pt=p[i];while(upper.length>=2&&cross(upper[upper.length-2],upper[upper.length-1],pt)<=0)upper.pop();upper.push(pt);}
+  lower.pop();upper.pop();return lower.concat(upper);
+}
+function polyArea(p){let a=0;for(let i=0;i<p.length;i++){const [x1,y1]=p[i],[x2,y2]=p[(i+1)%p.length];a+=x1*y2-x2*y1;}return Math.abs(a/2);}
+function approxQuad(hull){
+  // 凸包から面積が最大になる4点の組み合わせを間引き探索
+  const step=Math.max(1,Math.floor(hull.length/28));
+  const cand=[];for(let i=0;i<hull.length;i+=step)cand.push(hull[i]);
+  let best=null,bestArea=0;
+  const n=cand.length;
+  for(let a=0;a<n;a++)for(let b=a+1;b<n;b++)for(let c=b+1;c<n;c++)for(let e=c+1;e<n;e++){
+    const q=[cand[a],cand[b],cand[c],cand[e]],ar=polyArea(q);
+    if(ar>bestArea){bestArea=ar;best=q;}
+  }
+  return best;
+}
+function orderQuad(q){
+  const bySum=[...q].sort((a,b)=>(a[0]+a[1])-(b[0]+b[1]));
+  const tl=bySum[0],br=bySum[3];
+  const rest=q.filter(p=>p!==tl&&p!==br);
+  const tr=rest[0][0]-rest[0][1]>rest[1][0]-rest[1][1]?rest[0]:rest[1];
+  const bl=tr===rest[0]?rest[1]:rest[0];
+  return [tl,tr,br,bl];
+}
+function homography(src,dst){
+  // src4点 -> dst4点 の射影変換行列を求める（8元連立）
+  const A=[],b=[];
+  for(let i=0;i<4;i++){
+    const [x,y]=src[i],[u,v]=dst[i];
+    A.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);
+    A.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v);
+  }
+  for(let col=0;col<8;col++){
+    let piv=col;for(let r=col;r<8;r++)if(Math.abs(A[r][col])>Math.abs(A[piv][col]))piv=r;
+    [A[col],A[piv]]=[A[piv],A[col]];[b[col],b[piv]]=[b[piv],b[col]];
+    const div=A[col][col]||1e-12;
+    for(let r=0;r<8;r++){if(r===col)continue;const f=A[r][col]/div;
+      for(let c=col;c<8;c++)A[r][c]-=f*A[col][c];b[r]-=f*b[col];}
+  }
+  const h=b.map((v,i)=>v/(A[i][i]||1e-12));
+  return [...h,1];
+}
+function warpQuad(canvas,quad){
+  const W=canvas.width,H=canvas.height;
+  const px=quad.map(([x,y])=>[x*W,y*H]);
+  const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  const outW=Math.max(50,Math.round(Math.max(dist(px[0],px[1]),dist(px[3],px[2]))));
+  const outH=Math.max(50,Math.round(Math.max(dist(px[0],px[3]),dist(px[1],px[2]))));
+  const dst=[[0,0],[outW,0],[outW,outH],[0,outH]];
+  const h=homography(dst,px); // 出力->入力 の逆写像
+  const sctx=canvas.getContext('2d');
+  const sImg=sctx.getImageData(0,0,W,H),sd=sImg.data;
+  const out=mkCanvas(outW,outH),octx=out.getContext('2d');
+  const oImg=octx.createImageData(outW,outH),od=oImg.data;
+  for(let y=0;y<outH;y++)for(let x=0;x<outW;x++){
+    const w=h[6]*x+h[7]*y+h[8];
+    const sx=(h[0]*x+h[1]*y+h[2])/w,sy=(h[3]*x+h[4]*y+h[5])/w;
+    const oi=(y*outW+x)*4;
+    if(sx<0||sy<0||sx>=W-1||sy>=H-1){od[oi]=od[oi+1]=od[oi+2]=255;od[oi+3]=255;continue;}
+    const x0=sx|0,y0=sy|0,fx=sx-x0,fy=sy-y0;
+    for(let ch=0;ch<3;ch++){
+      const a=sd[(y0*W+x0)*4+ch],b2=sd[(y0*W+x0+1)*4+ch],
+            c2=sd[((y0+1)*W+x0)*4+ch],d2=sd[((y0+1)*W+x0+1)*4+ch];
+      od[oi+ch]=a*(1-fx)*(1-fy)+b2*fx*(1-fy)+c2*(1-fx)*fy+d2*fx*fy;
+    }
+    od[oi+3]=255;
+  }
+  octx.putImageData(oImg,0,0);
+  return out;
+}
+
+/* ---------- 編集ダイアログ ---------- */
+let editQuad=null,selectedCorner=0;
+function setEditFilterPreview(v){$('editImg').className=v==='color'?'':'f-'+v;}
+function openEdit(i){
+  if(busy||!state.pages[i])return;state.editing=i;
+  const p=state.pages[i];
+  if(p.ocr&&p.ocr.key!==geometryKey(p))p.ocr=null;
+  state.editBackup={quad:p.quad?JSON.parse(JSON.stringify(p.quad)):null,rotation:p.rotation,filter:p.filter,ocr:p.ocr};
+  editQuad=p.quad?JSON.parse(JSON.stringify(p.quad)):null;
+  selectedCorner=0;
+  $('editTitle').textContent=`${i+1}ページ目を編集`;
+  $('editImg').src=p.src.toDataURL('image/jpeg',.85);
+  document.querySelectorAll('#filterSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===p.filter));
+  setEditFilterPreview(p.filter);
+  $('ocrBox').hidden=!p.ocr?.text;$('ocrText').value=p.ocr?.text||'';$('ocrStatus').textContent=p.ocr?.text?'前回の読み取り結果。必要なら再認識してください。':'';
+  $('editDlg').showModal();
+  $('editImg').onload=()=>requestAnimationFrame(drawQuad);requestAnimationFrame(drawQuad);
+}
+function handlePoints(){
+  const pts=editQuad.map(pt=>[...pt]);
+  for(let i=0;i<4;i++){const a=editQuad[i],b=editQuad[(i+1)%4];pts.push([(a[0]+b[0])/2,(a[1]+b[1])/2]);}
+  return pts;
+}
+function updateQuadVisual(){
+  const wrap=$('editWrap'),poly=$('quadPoly');
+  if(!editQuad){poly.setAttribute('points','');return;}
+  const r=wrap.getBoundingClientRect();
+  $('quadSvg').setAttribute('viewBox',`0 0 ${r.width} ${r.height}`);
+  poly.setAttribute('points',editQuad.map(([x,y])=>`${x*r.width},${y*r.height}`).join(' '));
+  const pts=handlePoints();
+  wrap.querySelectorAll('.handle').forEach((h,idx)=>{
+    h.style.left=(pts[idx][0]*100)+'%';h.style.top=(pts[idx][1]*100)+'%';
+    h.classList.toggle('sel',idx===selectedCorner);
+  });
+}
+function showLoupe(pt){
+  const wrap=$('editWrap'),loupe=$('loupe'),r=wrap.getBoundingClientRect(),zoom=2.6,size=116;
+  loupe.style.display='block';
+  loupe.style.backgroundImage=`url(${$('editImg').src})`;
+  loupe.style.backgroundSize=`${r.width*zoom}px ${r.height*zoom}px`;
+  loupe.style.backgroundPosition=`${-(pt[0]*r.width*zoom-size/2)}px ${-(pt[1]*r.height*zoom-size/2)}px`;
+  let x=pt[0]*r.width-size/2,y=pt[1]*r.height-size-34;
+  x=Math.max(-8,Math.min(r.width-size+8,x));
+  if(y<-20)y=pt[1]*r.height+34;
+  loupe.style.left=x+'px';loupe.style.top=y+'px';
+}
+function hideLoupe(){$('loupe').style.display='none';}
+function startDrag(idx,ev,handleEl){
+  if(!editQuad)return;
+  ev.preventDefault();
+  if(idx<4)selectedCorner=idx;
+  const wrap=$('editWrap'),rect=wrap.getBoundingClientRect();
+  const startQuad=JSON.parse(JSON.stringify(editQuad));
+  const sx=ev.clientX,sy=ev.clientY;
+  try{handleEl.setPointerCapture(ev.pointerId);}catch(e){}
+  const clamp01=v=>Math.min(1,Math.max(0,v));
+  const snap=v=>v<0.012?0:(v>0.988?1:v);
+  const move=e2=>{
+    e2.preventDefault();
+    const dx=(e2.clientX-sx)/rect.width,dy=(e2.clientY-sy)/rect.height;
+    if(idx<4){
+      editQuad[idx]=[snap(clamp01(startQuad[idx][0]+dx)),snap(clamp01(startQuad[idx][1]+dy))];
+    }else{
+      const a=idx-4,b=(idx-3)%4;
+      editQuad[a]=[clamp01(startQuad[a][0]+dx),clamp01(startQuad[a][1]+dy)];
+      editQuad[b]=[clamp01(startQuad[b][0]+dx),clamp01(startQuad[b][1]+dy)];
+    }
+    updateQuadVisual();
+    showLoupe(handlePoints()[idx]);
+  };
+  const up=()=>{
+    handleEl.removeEventListener('pointermove',move);
+    handleEl.removeEventListener('pointerup',up);
+    handleEl.removeEventListener('pointercancel',up);
+    hideLoupe();updateQuadVisual();
+  };
+  handleEl.addEventListener('pointermove',move);
+  handleEl.addEventListener('pointerup',up);
+  handleEl.addEventListener('pointercancel',up);
+  updateQuadVisual();
+  showLoupe(handlePoints()[idx]);
+}
+function drawQuad(){
+  const wrap=$('editWrap');
+  hideLoupe();
+  if(!editQuad){
+    wrap.querySelectorAll('.handle').forEach(h=>h.remove());
+    $('quadPoly').setAttribute('points','');
+    return;
+  }
+  if(wrap.querySelectorAll('.handle').length!==8){
+    wrap.querySelectorAll('.handle').forEach(h=>h.remove());
+    for(let idx=0;idx<8;idx++){
+      const h=document.createElement('div');
+      h.className='handle'+(idx>=4?' mid':'');
+      h.setAttribute('aria-label',idx<4?`角${idx+1}`:`辺${idx-3}の真ん中`);
+      h.addEventListener('pointerdown',ev=>startDrag(idx,ev,h));
+      wrap.append(h);
+    }
+  }
+  updateQuadVisual();
+}
+$('editWrap').addEventListener('pointerdown',ev=>{
+  if(!editQuad||ev.target.closest('.handle'))return;
+  const rect=$('editWrap').getBoundingClientRect();
+  let best=-1,bestDist=64;
+  editQuad.forEach((pt,i)=>{
+    const d=Math.hypot(ev.clientX-(rect.left+pt[0]*rect.width),ev.clientY-(rect.top+pt[1]*rect.height));
+    if(d<bestDist){bestDist=d;best=i;}
+  });
+  if(best>=0){
+    const handleEl=$('editWrap').querySelectorAll('.handle')[best];
+    if(handleEl)startDrag(best,ev,handleEl);
+  }
+});
+document.querySelectorAll('.nudgeBtn').forEach(b=>b.onclick=()=>{
+  if(!editQuad){toast('先に「自動検出」を押して、四隅を表示してください。',true);return;}
+  const pt=editQuad[selectedCorner];
+  editQuad[selectedCorner]=[
+    Math.min(1,Math.max(0,pt[0]+parseFloat(b.dataset.dx))),
+    Math.min(1,Math.max(0,pt[1]+parseFloat(b.dataset.dy)))];
+  updateQuadVisual();
+});
+$('btnAutoQuad').onclick=()=>{
+  const p=state.pages[state.editing];
+  const q=detectQuad(p.src);
+  if(q&&validQuad(q)){editQuad=q;drawQuad();toast('四隅を検出しました。ずれている場合は青い丸を動かしてください。');}
+  else{editQuad=[[0.06,0.06],[0.94,0.06],[0.94,0.94],[0.06,0.94]];drawQuad();
+    toast('自動検出できませんでした。青い丸を書類の四隅に手で合わせてください。',true);}
+};
+$('btnNoQuad').onclick=()=>{editQuad=null;drawQuad();};
+$('btnManualQuad').onclick=()=>{editQuad=[[0,0],[1,0],[1,1],[0,1]];drawQuad();};
+$('btnUndo').onclick=()=>{
+  const b=state.editBackup,p=state.pages[state.editing];
+  editQuad=b.quad?JSON.parse(JSON.stringify(b.quad)):null;
+  p.rotation=b.rotation;p.filter=b.filter;
+  document.querySelectorAll('#filterSeg button').forEach(x=>x.classList.toggle('on',x.dataset.v===p.filter));
+  setEditFilterPreview(p.filter);
+  drawQuad();toast('開いたときの状態に戻しました。');
+};
+document.querySelectorAll('#filterSeg button').forEach(b=>b.onclick=()=>{
+  state.pages[state.editing].filter=b.dataset.v;setEditFilterPreview(b.dataset.v);
+  document.querySelectorAll('#filterSeg button').forEach(x=>x.classList.toggle('on',x===b));
+});
+$('btnRotL').onclick=()=>{const p=state.pages[state.editing];p.rotation=(p.rotation+270)%360;toast('左へ回転しました（確定後に反映）。');};
+$('btnRotR').onclick=()=>{const p=state.pages[state.editing];p.rotation=(p.rotation+90)%360;toast('右へ回転しました（確定後に反映）。');};
+$('editCancel').onclick=()=>{
+  const b=state.editBackup,p=state.pages[state.editing];
+  p.quad=b.quad;p.rotation=b.rotation;p.filter=b.filter;p.ocr=b.ocr;
+  $('editDlg').close();render();
+};
+$('editApply').onclick=()=>{
+  const p=state.pages[state.editing];
+  if(editQuad&&!validQuad(editQuad)){toast('四隅が重なっているか交差しています。調整してください。',true);return;}
+  p.quad=editQuad?orderQuad(editQuad):null;
+  if(p.ocr?.key!==geometryKey(p))p.ocr=null;
+  if(p.ocr)p.ocr.text=$('ocrText').value.trim();
+  invalidatePdf();
+  $('editDlg').close();render();toast('編集を反映しました。');
+};
+
+/* ---------- OCR ---------- */
+function rotateCanvas(src,deg){
+  if(!deg)return src;
+  const swap=deg===90||deg===270;
+  const c=mkCanvas(swap?src.height:src.width,swap?src.width:src.height);
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+  ctx.translate(c.width/2,c.height/2);ctx.rotate(deg*Math.PI/180);
+  ctx.drawImage(src,-src.width/2,-src.height/2);
+  return c;
+}
+async function prepareOcrCanvas(p,filter='scan',edge=3000){
+  const base=renderPageCanvas(
+    {src:await sourceFor(p,edge),quad:editQuad?orderQuad(editQuad):null,rotation:p.rotation,filter},edge);
+  const scale=Math.min(1.6,Math.max(1,2400/Math.max(base.width,base.height)));
+  const pad=28;
+  const c=mkCanvas(base.width*scale+pad*2,base.height*scale+pad*2);
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+  ctx.imageSmoothingEnabled=true;
+  ctx.drawImage(base,pad,pad,base.width*scale,base.height*scale);
+  return c;
+}
+function ocrScore(data){
+  const text=(data.text||'').replace(/\s/g,'');
+  const chars=[...text];
+  if(!chars.length)return{score:-999,jpRatio:0};
+  const jp=chars.filter(ch=>/[\u3040-\u30ff\u3400-\u9fff\uff00-\uffef]/.test(ch)).length;
+  const symbols=chars.filter(ch=>/[^\w\u3040-\u30ff\u3400-\u9fff.,、。・:：;；()（）「」【】\-+/%]/.test(ch)).length;
+  const jpRatio=jp/chars.length,symRatio=symbols/chars.length;
+  const score=(data.confidence||0)*0.7+jpRatio*60-symRatio*40;
+  return{score,jpRatio};
+}
+const OCR_DEG_LABEL={0:'そのままの向き',90:'右へ90°回した向き',180:'180°回した向き',270:'左へ90°回した向き'};
+$('btnOcr').onclick=async()=>{
+  if(busy||state.editing===null)return;
+  const p=state.pages[state.editing];if(editQuad&&!validQuad(editQuad)){toast('四隅を調整してから読み取ってください。',true);return;}
+  setBusy(true);$('editDlg').querySelectorAll('button').forEach(b=>b.disabled=b.id!=='btnOcrCancel');$('editWrap').style.pointerEvents='none';
+  $('ocrBox').hidden=false;$('ocrProg').hidden=false;$('ocrProg').value=0;
+  $('ocrStatus').textContent='文字の読み取りを準備しています。初めてのときは、言語データを取得するため通信が発生します（写真は送信しません）。向きが分からない場合は、自動で向きを確かめながら読み取ります。';
+  state.ocrCancelled=false;$('btnOcrCancel').disabled=false;
+  let variantLabel='';
+  try{
+    await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js',()=>!!window.Tesseract);
+    const base=await prepareOcrCanvas(p);
+    const langs=state.ocrScript==='v'?['jpn_vert']:['jpn','eng'];
+    state.ocrWorker=await Tesseract.createWorker(langs,1,{
+      logger:m=>{if(m.status==='recognizing text'){$('ocrProg').value=m.progress;
+        $('ocrStatus').textContent=`読み取り中… ${variantLabel} ${Math.round(m.progress*100)}%`;}}
+    });
+    try{await state.ocrWorker.setParameters({preserve_interword_spaces:'1'});}catch(e){}
+    if(state.ocrCancelled)throw new Error('cancelled');
+    const variants=state.ocrOrient==='auto'?[0,270,90,180]:[parseInt(state.ocrOrient,10)];
+    let best=null;
+    for(let vi=0;vi<variants.length;vi++){
+      if(state.ocrCancelled)throw new Error('cancelled');
+      const deg=variants[vi];
+      variantLabel=variants.length>1?`（向きの確認 ${vi+1}/${variants.length}）`:'';
+      $('ocrStatus').textContent=`読み取り中… ${variantLabel}`;
+      const {data}=await state.ocrWorker.recognize(rotateCanvas(base,deg));
+      if(state.ocrCancelled)throw new Error('cancelled');
+      const sc=ocrScore(data);
+      if(!best||sc.score>best.score)best={data,deg,score:sc.score,jpRatio:sc.jpRatio};
+      if(sc.score>=70)break; /* 十分読めていれば残りの向きは試さない */
+    }
+    if(best&&best.score<85){
+      for(const f of ['gray','color']){
+        if(state.ocrCancelled)throw new Error('cancelled');
+        variantLabel=`（前処理を変えて再確認: ${f==='gray'?'グレー':'カラー'}）`;
+        $('ocrStatus').textContent=`読み取り中… ${variantLabel}`;
+        const alt=await prepareOcrCanvas(p,f);
+        const {data}=await state.ocrWorker.recognize(rotateCanvas(alt,best.deg));
+        if(state.ocrCancelled)throw new Error('cancelled');
+        const sc=ocrScore(data);
+        if(sc.score>best.score)best={data,deg:best.deg,score:sc.score,jpRatio:sc.jpRatio};
+        if(best.score>=85)break;
+      }
+    }
+    $('ocrText').value=(best.data.text||'').trim();
+    p.ocr={key:geometryKey({quad:editQuad?orderQuad(editQuad):null,rotation:p.rotation}),text:$('ocrText').value};
+    if(best.score>=70){
+      $('ocrStatus').textContent=`読み取りが終わりました（${OCR_DEG_LABEL[best.deg]}で読み取りました）。誤りがある場合があります。`;
+    }else if((best.data.text||'').trim()){
+      $('ocrStatus').textContent=`読み取りましたが、正確さは低そうです（${OCR_DEG_LABEL[best.deg]}）。四隅を紙に合わせる、1ページずつ大きく撮る、縦書きの本なら「縦書き」に切り替えてもう一度「テキスト認識」を押す、のどれかで改善することがあります。`;
+    }else{
+      $('ocrStatus').textContent='文字を読み取れませんでした。明るく、まっすぐ、1ページずつ大きく撮り直すと改善することがあります。';
+    }
+  }catch(e){
+    if(state.ocrCancelled)$('ocrStatus').textContent='読み取りを中止しました。';
+    else if(e.message==='load')$('ocrStatus').textContent='読み取り機能を取得できませんでした。ネット接続を確認してください。PDF作成はそのまま行えます。';
+    else $('ocrStatus').textContent='読み取りに失敗しました。PDF作成はそのまま行えます。';
+  }finally{
+    $('ocrProg').hidden=true;$('btnOcrCancel').disabled=true;
+    if(state.ocrWorker){try{await state.ocrWorker.terminate();}catch(e){}state.ocrWorker=null;}
+    setBusy(false);$('editDlg').querySelectorAll('button').forEach(b=>b.disabled=false);$('btnOcrCancel').disabled=true;$('editWrap').style.pointerEvents='';
+  }
+};
+$('btnOcrCancel').onclick=async()=>{state.ocrCancelled=true;
+  if(state.ocrWorker){try{await state.ocrWorker.terminate();}catch(e){}state.ocrWorker=null;}
+  $('ocrStatus').textContent='読み取りを中止しました。';$('ocrProg').hidden=true;$('btnOcrCancel').disabled=true;};
+$('btnOcrCopy').onclick=async()=>{
+  const t=$('ocrText').value;if(!t){toast('コピーする文字がありません。',true);return;}
+  try{await navigator.clipboard.writeText(t);toast('文字をコピーしました。');}
+  catch(e){$('ocrText').select();toast('文字を選択しました。長押しでコピーしてください。');}
+};
+
+/* ---------- PDF生成（自作ライター） ---------- */
+const PAPER={A4:[595.28,841.89],A3:[841.89,1190.55],Letter:[612,792]};
+const QUALITY={high:{edge:3300,q:.92},std:{edge:2200,q:.85},small:{edge:1300,q:.72}};
+function canvasToJpegBytes(canvas,q){
+  return new Promise((res,rej)=>canvas.toBlob(async b=>{
+    if(!b)return rej(new Error('jpeg'));
+    res(new Uint8Array(await b.arrayBuffer()));
+  },'image/jpeg',q));
+}
+async function buildPdf(){
+  const [pw0,ph0]=PAPER[$('paperSize').value];
+  const {edge,q}=QUALITY[state.quality];
+  const margin=16;
+  const pages=[];
+  for(let pi=0;pi<state.pages.length;pi++){
+    const p=state.pages[pi];
+    $('makeLabel').textContent=`作成中 ${pi+1}/${state.pages.length}`;
+    await new Promise(r=>setTimeout(r,0));
+    const src=await sourceFor(p,edge);
+    const c=renderPageCanvas({...p,src},edge);
+    const bytes=await canvasToJpegBytes(c,q);
+    const landscape=state.orient==='landscape'||(state.orient==='auto'&&c.width>c.height);
+    const pw=landscape?ph0:pw0, ph=landscape?pw0:ph0;
+    const scale=Math.min((pw-margin*2)/c.width,(ph-margin*2)/c.height);
+    const w=c.width*scale,h=c.height*scale;
+    pages.push({bytes,iw:c.width,ih:c.height,x:(pw-w)/2,y:(ph-h)/2,w,h,pw,ph,text:$('searchable').checked&&p.ocr?.key===geometryKey(p)?p.ocr.text:''});
+    if(c!==p.src)c.width=1;if(src!==p.src&&src!==c)src.width=1;
+  }
+  return assemblePdf(pages);
+}
+function assemblePdf(pages){
+  const enc=new TextEncoder();
+  const chunks=[];let offset=0;const offsets=[];
+  const push=data=>{const b=typeof data==='string'?enc.encode(data):data;chunks.push(b);offset+=b.length;};
+  push('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  const n=pages.length;
+  const pageObj=i=>3+i*3, contentObj=i=>4+i*3, imageObj=i=>5+i*3;
+  const fontId=3+n*3,cidId=fontId+1,unicodeId=fontId+2;
+  const descriptorId=fontId+3;
+  const total=fontId+4;
+  const beginObj=num=>{offsets[num]=offset;push(`${num} 0 obj\n`);};
+  beginObj(1);push('<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+  beginObj(2);push(`<< /Type /Pages /Kids [${pages.map((_,i)=>pageObj(i)+' 0 R').join(' ')}] /Count ${n} >>\nendobj\n`);
+  pages.forEach((pg,i)=>{
+    beginObj(pageObj(i));
+    push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pg.pw.toFixed(2)} ${pg.ph.toFixed(2)}] /Resources << /XObject << /Im${i} ${imageObj(i)} 0 R >> /Font << /OCR ${fontId} 0 R >> >> /Contents ${contentObj(i)} 0 R >>\nendobj\n`);
+    const content=`q ${pg.w.toFixed(2)} 0 0 ${pg.h.toFixed(2)} ${pg.x.toFixed(2)} ${pg.y.toFixed(2)} cm /Im${i} Do Q\n`+ocrPdfContent(pg);
+    beginObj(contentObj(i));
+    push(`<< /Length ${content.length} >>\nstream\n${content}endstream\nendobj\n`);
+    beginObj(imageObj(i));
+    push(`<< /Type /XObject /Subtype /Image /Width ${pg.iw} /Height ${pg.ih} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${pg.bytes.length} >>\nstream\n`);
+    push(pg.bytes);push('\nendstream\nendobj\n');
+  });
+  beginObj(fontId);push(`<< /Type /Font /Subtype /Type0 /BaseFont /HeiseiKakuGo-W5 /Encoding /Identity-H /DescendantFonts [${cidId} 0 R] /ToUnicode ${unicodeId} 0 R >>\nendobj\n`);
+  beginObj(cidId);push(`<< /Type /Font /Subtype /CIDFontType2 /BaseFont /HeiseiKakuGo-W5 /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor ${descriptorId} 0 R /CIDToGIDMap /Identity /DW 1000 >>\nendobj\n`);
+  beginObj(descriptorId);push('<< /Type /FontDescriptor /FontName /HeiseiKakuGo-W5 /Flags 4 /FontBBox [0 -250 1000 1000] /ItalicAngle 0 /Ascent 880 /Descent -120 /CapHeight 700 /StemV 80 >>\nendobj\n');
+  const cmap='/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n/CMapName /OCRUnicode def\n/CMapType 2 def\n1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n2 beginbfrange\n<0000> <D7FF> <0000>\n<E000> <FFFF> <E000>\nendbfrange\nendcmap\nCMapName currentdict /CMap defineresource pop\nend end\n';
+  beginObj(unicodeId);push(`<< /Length ${cmap.length} >>\nstream\n${cmap}endstream\nendobj\n`);
+  const xrefPos=offset;
+  let xref=`xref\n0 ${total}\n0000000000 65535 f \n`;
+  for(let i=1;i<total;i++)xref+=String(offsets[i]).padStart(10,'0')+' 00000 n \n';
+  push(xref);
+  push(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF\n`);
+  const out=new Uint8Array(offset);let pos=0;
+  for(const c of chunks){out.set(c,pos);pos+=c.length;}
+  return out;
+}
+function pdfFileName(){
+  let name=$('fileName').value.trim().replace(/[\\/:*?"<>|]/g,'_')||'shorui';
+  if(name==='書類')name='shorui';
+  if(!/\.pdf$/i.test(name))name+='.pdf';
+  return name;
+}
+async function makePdf(){
+  if(busy||!state.pages.length)return false;setBusy(true);
+  $('btnMake').disabled=true;$('makeLabel').textContent='作成中…';
+  try{
+    const bytes=await buildPdf();
+    state.lastPdf={bytes,name:pdfFileName()};
+    if(state.lastPdfUrl)URL.revokeObjectURL(state.lastPdfUrl);
+    state.lastPdfUrl=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
+    const pv=$('pdfPreview');
+    try{const p0=state.pages[0];const thumb=renderPageCanvas({...p0,src:await sourceFor(p0,900)},900);pv.src=thumb.toDataURL('image/jpeg',.8);pv.hidden=false;}
+    catch(e){pv.hidden=true;}
+    $('resultCard').hidden=false;
+    $('resultInfo').textContent=`「${state.lastPdf.name}」（${state.pages.length}ページ、${(bytes.length/1024).toFixed(0)}KB）ができました。`;
+    $('saveHint').textContent='「保存する」と端末のダウンロードフォルダに入ります（ファイルアプリの「ダウンロード」で確認できます）。'+(navigator.share?'「共有する」でメールや他のアプリへ送れます。':'共有が使えない場合は、保存後にファイルアプリから共有してください。')+'「開く」でPDFアプリを選んで開けます。';
+    $('st3').className='';$('st4').className='on';
+    $('resultCard').scrollIntoView({behavior:'smooth'});
+    toast('PDFができました。');return true;
+  }catch(e){
+    toast('PDFを作成できませんでした。ページ数を減らすか、画質を「小さいサイズ」にしてお試しください。',true);return false;
+  }finally{setBusy(false);$('btnMake').disabled=!state.pages.length;$('makeLabel').textContent='PDF作成';}
+}
+$('btnMake').onclick=()=>makePdf();
+$('btnOpenPdf').onclick=async()=>{
+  if(!state.lastPdf)return;
+  const file=new File([state.lastPdf.bytes],state.lastPdf.name,{type:'application/pdf'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],title:state.lastPdf.name});return;}
+    catch(e){if(e.name==='AbortError')return;}
+  }
+  $('btnSave').click();
+  toast('保存しました。ファイルアプリの「ダウンロード」から開いてください。');
+};
+$('btnSave').onclick=()=>{
+  if(!state.lastPdf)return;
+  try{
+    const blob=new Blob([state.lastPdf.bytes],{type:'application/pdf'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);a.download=state.lastPdf.name;
+    document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    toast('保存を開始しました。ファイルアプリの「ダウンロード」フォルダを確認してください。');
+  }catch(e){toast('保存できませんでした。空き容量を確認するか、「共有する」をお試しください。',true);}
+};
+async function sharePdf(){
+  if(!state.lastPdf)return;
+  const file=new File([state.lastPdf.bytes],state.lastPdf.name,{type:'application/pdf'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],title:state.lastPdf.name});}
+    catch(e){if(e.name!=='AbortError')toast('共有できませんでした。「保存する」からダウンロードしてください。',true);}
+  }else toast('このブラウザでは共有が使えません。「保存する」でダウンロードし、ファイルアプリから共有してください。',true);
+}
+$('btnShare').onclick=()=>sharePdf();
+
+/* ---------- 設定セグメント・ヘルプ ---------- */
+function segWire(id,fn){document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.toggle('on',x===b));fn(b.dataset.v);});}
+segWire('orientSeg',v=>{state.orient=v;invalidatePdf();scheduleDraft();});
+segWire('qualitySeg',v=>{state.quality=v;invalidatePdf();scheduleDraft();});
+$('paperSize').onchange=$('searchable').onchange=()=>{invalidatePdf();scheduleDraft();};
+segWire('ocrOrientSeg',v=>state.ocrOrient=v);
+segWire('ocrScriptSeg',v=>state.ocrScript=v);
+$('btnHelp').onclick=()=>$('helpDlg').showModal();
+$('helpClose').onclick=()=>$('helpDlg').close();
+/* ---------- v2 下部ツールバー・ビューア ---------- */
+$('btnAddPage').onclick=()=>$('moreDlg').showModal();
+$('viewerPrev').onclick=()=>{if(state.current>0){state.current--;render();}};
+$('viewerNext').onclick=()=>{if(state.current<state.pages.length-1){state.current++;render();}};
+$('viewerImg').onclick=()=>openEdit(state.current);
+let touchX=null;
+$('viewerStage').addEventListener('touchstart',e=>{touchX=e.changedTouches[0].clientX;},{passive:true});
+$('viewerStage').addEventListener('touchend',e=>{
+  if(touchX===null)return;
+  const dx=e.changedTouches[0].clientX-touchX;touchX=null;
+  if(dx<-45&&state.current<state.pages.length-1){state.current++;render();}
+  else if(dx>45&&state.current>0){state.current--;render();}
+},{passive:true});
+$('fileName').addEventListener('input',()=>{$('viewerTitle').textContent=$('fileName').value.trim()||'書類';invalidatePdf();scheduleDraft();});
+$('btnToolTrim').onclick=()=>openEdit(state.current);
+$('btnViewerOcr').onclick=()=>{openEdit(state.current);setTimeout(()=>$('btnOcr').click(),60);};
+$('btnToolShare').onclick=async()=>{if(state.lastPdf)await sharePdf();else if(await makePdf())toast('PDFができました。共有するボタンを押してください。');};
+$('btnToolFix').onclick=()=>{
+  const page=state.pages[state.current];if(!page)return;
+  const q=detectQuad(page.src);
+  page._beforeFix={quad:page.quad?JSON.parse(JSON.stringify(page.quad)):null,filter:page.filter};
+  if(q&&validQuad(q)){page.filter='scan';
+    page.quad=q;invalidatePdf();render();
+    toast('四隅を検出して台形を直し、紙を白くするスキャン補正をかけました。ずれている場合は「トリミング」で微調整できます。');
+  }else{
+    openEdit(state.current);
+    page.filter='scan';setEditFilterPreview('scan');document.querySelectorAll('#filterSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v==='scan'));
+    setTimeout(()=>$('btnAutoQuad').click(),60);
+  }
+};
+$('btnToolMore').onclick=()=>$('moreDlg').showModal();
+$('moreClose').onclick=()=>$('moreDlg').close();
+function moreGo(fn){$('moreDlg').close();fn();}
+$('btnMorePhotos').onclick=()=>moreGo(()=>$('filePhotos').click());
+$('btnMoreCamera').onclick=()=>moreGo(()=>$('btnCamera').click());
+$('btnMorePdf').onclick=()=>moreGo(()=>$('filePdf').click());
+$('btnMoreHelp').onclick=()=>moreGo(()=>$('helpDlg').showModal());
+$('btnMoreSettings').onclick=()=>moreGo(()=>$('settingsCard').scrollIntoView({behavior:'smooth'}));
+$('btnMoreRotate').onclick=()=>{const page=state.pages[state.current];if(page){page.rotation=(page.rotation+90)%360;invalidatePdf();render();}};
+$('btnMoreLeft').onclick=()=>{const i=state.current;if(i>0){[state.pages[i-1],state.pages[i]]=[state.pages[i],state.pages[i-1]];state.current=i-1;invalidatePdf();render();}};
+$('btnMoreRight').onclick=()=>{const i=state.current;if(i<state.pages.length-1){[state.pages[i+1],state.pages[i]]=[state.pages[i],state.pages[i+1]];state.current=i+1;invalidatePdf();render();}};
+$('btnMoreUndoFix').onclick=()=>{const page=state.pages[state.current];if(page&&page._beforeFix){page.quad=page._beforeFix.quad;page.filter=page._beforeFix.filter;delete page._beforeFix;invalidatePdf();render();toast('補正を元に戻しました。');}else toast('戻せる補正がありません。',true);};
+$('btnMoreDelete').onclick=()=>{
+  if(!state.pages.length)return;
+  if(confirm((state.current+1)+'ページ目を削除しますか？')){
+    state.pages.splice(state.current,1);invalidatePdf();$('moreDlg').close();render();toast('削除しました。');
+  }
+};
+
+/* v6: 非破壊原画・下書き・検索PDF */
+function geometryKey(p){return JSON.stringify([p.quad||null,p.rotation||0]);}
+function validQuad(q){
+  if(!q||q.length!==4||polyArea(q)<.001)return false;
+  const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);
+  const signs=q.map((_,i)=>cross(q[i],q[(i+1)%4],q[(i+2)%4]));
+  return signs.every(x=>x>.00001)||signs.every(x=>x<-.00001);
+}
+function canvasBlob(c,type='image/png',q){return new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(new Error('画像変換失敗')),type,q));}
+async function sourceFor(p,edge){return p.original?fileToCanvas(p.original,edge):p.src;}
+function setBusy(isBusy){
+  busy=isBusy;
+  const ids=['btnCamera','btnPhotos','btnPdf','btnAddPage','btnToolTrim','btnToolShare','btnToolFix','btnToolMore','btnMake','btnViewerOcr','camShot','paperSize','fileName','searchable','draftEnabled','btnDiscardDraft'];
+  for(const id of ids)$(id).disabled=isBusy||restoreInProgress;
+  for(const id of ['btnToolTrim','btnToolShare','btnToolFix','btnMake','btnViewerOcr'])$(id).disabled=isBusy||restoreInProgress||!state.pages.length;
+  document.querySelectorAll('#orientSeg button,#qualitySeg button').forEach(b=>b.disabled=isBusy||restoreInProgress);
+}
+// 文字は透明なテキストとして保存。OCR済みの文章を抽出・検索可能にする。
+// 原画像に対する座標は概略（認識結果の正確さは利用者確認）。
+function ocrPdfContent(pg){
+  if(!pg.text)return '';
+  const lines=pg.text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean).slice(0,1200);
+  if(!lines.length)return '';
+  const step=pg.h/Math.max(lines.length+1,2);
+  let out='BT\n3 Tr\n';
+  for(let i=0;i<lines.length;i++){
+    const chars=[...lines[i]].map(ch=>ch.codePointAt(0)>65535?'�':ch);
+    const hex=chars.map(ch=>ch.charCodeAt(0).toString(16).padStart(4,'0')).join('');
+    const size=Math.max(.1,Math.min(step*.8,pg.w/Math.max(chars.length,1),12));
+    out+=`/OCR ${size.toFixed(3)} Tf 1 0 0 1 ${pg.x.toFixed(2)} ${(pg.y+pg.h-(i+1)*step).toFixed(2)} Tm <${hex}> Tj\n`;
+  }return out+'ET\n';
+}
+let dbPromise;
+function getDb(){
+  if(!dbPromise)dbPromise=new Promise((res,rej)=>{
+    if(!('indexedDB' in window)){rej(new Error('保存不可'));return;}
+    const r=indexedDB.open('kami-pdf-v6',1);
+    r.onupgradeneeded=()=>r.result.createObjectStore('draft');
+    r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('保存がブロックされています'));
+  });return dbPromise;
+}
+async function draftOp(mode,fn){
+  const db=await getDb();
+  return new Promise((res,rej)=>{const tx=db.transaction('draft',mode),store=tx.objectStore('draft');let request;
+    try{request=fn(store);}catch(e){rej(e);return;}
+    tx.oncomplete=()=>res(request?.result);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||new Error('中断'));
+  });
+}
+function scheduleDraft(){
+  if(restoreInProgress||!$('draftEnabled').checked||$('editDlg').open)return;
+  draftDirty=true;draftSaved=false;clearTimeout(draftTimer);
+  $('draftStatus').textContent='下書きを保存中…';draftTimer=setTimeout(saveDraft,250);
+}
+async function saveDraft(){
+  if(restoreInProgress||!$('draftEnabled').checked||draftSaving||$('editDlg').open)return;
+  draftSaving=true;draftDirty=false;const epoch=draftEpoch;
+  try{
+    const pages=await Promise.all(state.pages.map(async p=>({id:p.id,original:p.original||await canvasBlob(p.src),quad:p.quad,rotation:p.rotation,filter:p.filter,label:p.label,ocr:p.ocr})));
+    if(epoch!==draftEpoch||!$('draftEnabled').checked)return;
+    await draftOp('readwrite',st=>pages.length?st.put({pages,current:state.current,orient:state.orient,quality:state.quality,paper:$('paperSize').value,name:$('fileName').value,searchable:$('searchable').checked},'latest'):st.delete('latest'));
+    if(epoch!==draftEpoch)return;
+    draftSaved=!draftDirty;$('draftStatus').textContent=pages.length?'端末内に保存しました（他人と共用する端末ではオフに）':'保存するページはありません';$('btnDiscardDraft').hidden=!pages.length;
+  }catch(e){draftSaved=false;$('draftStatus').textContent='下書きを保存できませんでした。PDFで保存してから閉じてください。';}
+  finally{draftSaving=false;if(draftDirty&&$('draftEnabled').checked){clearTimeout(draftTimer);draftTimer=setTimeout(saveDraft,250);}}
+}
+async function clearStoredDraft(){
+  draftEpoch++;clearTimeout(draftTimer);draftDirty=false;draftSaved=false;
+  try{await draftOp('readwrite',st=>st.delete('latest'));$('draftStatus').textContent='端末内の下書きを削除しました。';$('btnDiscardDraft').hidden=true;}
+  catch(e){$('draftStatus').textContent='下書きの削除に失敗しました。ブラウザのサイトデータ設定を確認してください。';}
+}
+$('draftEnabled').onchange=async()=>{try{localStorage.setItem('kami-draft-enabled',String($('draftEnabled').checked));}catch(e){}
+  if($('draftEnabled').checked)scheduleDraft();else await clearStoredDraft();
+};
+$('btnDiscardDraft').onclick=async()=>{if(confirm('保存済みの下書きだけ削除しますか？ 現在編集中のページは残ります。')){$('draftEnabled').checked=false;await $('draftEnabled').onchange();}};
+async function initDraft(){
+  setBusy(true);try{
+    try{$('draftEnabled').checked=localStorage.getItem('kami-draft-enabled')!=='false';}catch(e){}
+    if($('draftEnabled').checked){
+      const d=await draftOp('readonly',st=>st.get('latest'));
+      if(d?.pages?.length){
+        const recovered=[];
+        for(const p of d.pages.slice(0,MAX_PAGES)){if(!p.original)continue;recovered.push({...p,src:await fileToCanvas(p.original)});}
+        state.pages=recovered;state.current=d.current||0;state.orient=d.orient||'auto';state.quality=d.quality||'std';
+        $('paperSize').value=d.paper||'A4';$('fileName').value=d.name||'書類';$('searchable').checked=d.searchable!==false;
+        for(const [id,value] of [['orientSeg',state.orient],['qualitySeg',state.quality]])document.querySelectorAll('#'+id+' button').forEach(b=>b.classList.toggle('on',b.dataset.v===value));
+        toast('前回の下書きを復元しました。');
+      }
+    }else $('draftStatus').textContent='自動保存はオフです。';
+  }catch(e){$('draftEnabled').checked=false;$('draftStatus').textContent='下書きを読み込めませんでした。上書き防止のため自動保存を停止しました。';}
+  finally{restoreInProgress=false;setBusy(false);render();}
+}
+$('editDlg').addEventListener('cancel',e=>{e.preventDefault();if(!busy)$('editCancel').click();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&draftDirty){clearTimeout(draftTimer);saveDraft();}});
+initDraft();
+</script>
+</body>
+</html>
