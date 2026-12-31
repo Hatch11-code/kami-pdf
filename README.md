@@ -1,21 +1,25 @@
-# 紙とPDF
+# Kami PDF
 
-スマホのブラウザで、写真や書類を四隅補正してPDFにまとめられる単一HTMLアプリです。日本語・英語OCRと、既存PDFの読み込み・結合にも対応します。
+English · [日本語](README.ja.md)
 
-## 使い方
+A single-HTML app that runs in your phone's browser: turn photos and documents into a PDF with four-corner perspective correction. It also supports Japanese and English OCR and loading and merging existing PDFs.
 
-公開URLをスマホのブラウザで開き、写真を選ぶかカメラで撮影して、ページを並べ替えてからPDFを作成します。作成したPDFはプレビューで確認でき、「開く」からPDFアプリを選んで開いたり、保存・共有したりできます。OCR結果は検索できるテキスト層としてPDFに埋め込まれます。
+**Live version:** https://hatch11-code.github.io/kami-pdf/
 
-## 公開について
+## Usage
 
-このアプリはGitHub Pagesで公開されており、公開URLを知っている人は誰でも開いて使えます。ログインは不要です。
+Open the [live version](https://hatch11-code.github.io/kami-pdf/) in your phone's browser, choose photos or take them with the camera, reorder the pages, and then create the PDF. You can check the finished PDF in a preview, then save or share it, or tap "Open" to pick a PDF app to open it in. OCR results are embedded in the PDF as a searchable text layer.
 
-## プライバシー
+## Publication
 
-写真・PDF・OCR結果はすべて端末内で処理し、外部のサーバーへ送信しません。公開URLで開いても、この点は変わりません。既存PDF読み込み（PDF.js）とOCR（Tesseract.js）を初めて使うときだけ、CDNからプログラムと言語データを取得します。下書きの自動保存も端末内（ブラウザの保存領域）だけに行われます。
+This app is published on GitHub Pages. Anyone who knows the URL can open and use it; no login is required.
 
-## 注意
+## Privacy
 
-- 最大30ページ、1ファイル50MBまで。
-- 既存PDFは画像として取り込むため、元の文字検索性は引き継がれません。パスワード付きPDFには対応しません。
-- カメラの直接起動にはHTTPSなどの安全な接続が必要です。GitHub Pagesの公開URL（HTTPS）で開くと、カメラを直接起動できます。
+Photos, PDFs and OCR results are all processed on the device and are not sent to any external server. This does not change when you open the public URL. Only the first time you use existing-PDF loading (PDF.js) and OCR (Tesseract.js), the program and language data are fetched from a CDN (jsDelivr). Draft auto-save is also stored only on the device (in the browser's storage).
+
+## Notes
+
+- Up to 30 pages and 50 MB per file.
+- Existing PDFs are imported as images, so their original text searchability is not carried over. Password-protected PDFs are not supported.
+- Direct camera capture requires a secure connection such as HTTPS. When opened via the GitHub Pages URL (HTTPS), the camera starts directly.
